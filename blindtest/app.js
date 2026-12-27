@@ -23,8 +23,9 @@
     p.score = (p.score || 0) + 1; st.byGame = st.byGame || {}; st.byGame.bt = st.byGame.bt || {}; st.byGame.bt[id] = (st.byGame.bt[id] || 0) + 1; ls.set(PKEY, st);
   }
   if (!S.players) S.players = ['Klyde', 'Hugo', 'Yoni', 'Tom', 'Gab'].map(function (n, i) { return { id: 'p' + (i + 1), name: n, on: true, score: 0 }; });
-  S.opts = Object.assign({ src: 'cats', cats: ['anime', 'series', 'cartoons'], n: 10, dur: 20, mode: 'teams', pl: '' }, S.opts || {});
-  S.opts.cats = S.opts.cats.filter(function (c) { return CATS.indexOf(c) >= 0; }); if (!S.opts.cats.length) S.opts.cats = [CATS[0]];
+  if (S.opts && !S.opts.v2) { S.opts.v2 = 1; S.opts.cats = null; S.opts.src = 'cats'; }
+  S.opts = Object.assign({ v2: 1, src: 'cats', cats: null, n: 10, dur: 20, mode: 'teams', pl: '' }, S.opts || {});
+  S.opts.cats = (S.opts.cats || CATS.slice()).filter(function (c) { return CATS.indexOf(c) >= 0; }); if (!S.opts.cats.length) S.opts.cats = [CATS[0]];
   if (!S.phase) S.phase = 'setup';
   var save = function () { ls.set('kbt-state', S); };
   var active = function () { return S.players.filter(function (p) { return p.on; }); };
@@ -148,7 +149,9 @@
     if (item.file != null) return FILES[item.file] ? fileLen(item) : Promise.resolve(null);
     if (item.uri) return Promise.resolve(item);
     return api('GET', '/search?type=track&limit=5&q=' + encodeURIComponent(item.q)).then(function (j) {
-      var tr = j && j.tracks && j.tracks.items && j.tracks.items.filter(Boolean)[0];
+      var its = (j && j.tracks && j.tracks.items || []).filter(Boolean), nz = function (x) { return String(x).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); };
+      var want = nz((item.extra || '').split(' — ')[0]).slice(0, 6), who = nz((item.extra || '').split(' — ')[1] || '').slice(0, 6);
+      var tr = (who && its.find(function (t) { return (t.artists || []).some(function (a) { return nz(a.name).indexOf(who) >= 0; }); })) || (want && its.find(function (t) { return nz(t.name).indexOf(want) >= 0; })) || its[0];
       if (!tr) return null;
       return Object.assign(item, trackInfo(tr));
     });
@@ -272,13 +275,13 @@
       }).join('') + '</div><div class="row"><input type="text" id="np" class="grow" style="width:auto" maxlength="14" placeholder="Ajouter un joueur"><button class="btn sm" data-act="addp">Ajouter</button></div></div>';
       h += '<div class="card"><span class="label">Mode</span>' + seg('mode', [['teams', '🔀 Équipes mouvantes'], ['solo', '👤 Chacun pour soi']]) +
         '<p class="small mute">' + (o.mode === 'teams' ? 'Équipes tirées au sort. Quand plusieurs joueurs trouvent en même temps, ils font équipe contre les autres. Les points restent individuels.' : 'Un point par bonne réponse.') + '</p></div>';
-      h += '<div class="card"><span class="label">Musique</span>' + seg('src', tok ? [['files', '📁 Mes fichiers'], ['cats', '🎬 Catégories Spotify'], ['pl', '🎵 Playlist Spotify']] : [['files', '📁 Mes fichiers']]);
+      h += '<div class="card"><span class="label">Musique</span>' + seg('src', tok ? [['cats', '🎧 Spotify, tout automatique'], ['files', '📁 Mes fichiers'], ['pl', '🔗 Une playlist précise']] : [['files', '📁 Mes fichiers']]);
       if (o.src === 'files') h += '<p class="small">' + (FILES.length ? '<b>' + FILES.length + ' morceaux chargés.</b>' : 'Choisis le dossier qui contient tes musiques (par exemple « BlindTest », avec ses sous-dossiers Anime, Dessin_Anime, Film).') + '</p>' +
         (FILES.length ? '<div class="seg">' + folders().map(function (f) { return '<button class="' + (o.fcats.indexOf(f) >= 0 ? 'on' : '') + '" data-act="fcat" data-c="' + esc(f) + '">📁 ' + esc(f) + ' (' + FILES.filter(function (x) { return x.folder === f; }).length + ')</button>'; }).join('') + '</div>' : '') +
         '<div class="row"><label class="btn sm grow center">📂 Choisir un dossier<input type="file" id="dir" webkitdirectory multiple hidden></label><label class="btn sm grow center">🎵 Choisir des fichiers<input type="file" id="fl" multiple accept="audio/*,.mp3,.m4a,.flac" hidden></label></div>' +
         '<p class="small mute">Les fichiers restent sur cet appareil et sont gardés en mémoire pour la prochaine fois. Sur téléphone, utilise « Choisir des fichiers » et sélectionne-les tous d\'un coup.</p>' + (FILES.length ? '<button class="btn sm ghost" data-act="wipe">Oublier ces morceaux</button>' : '');
       else
-      if (o.src === 'cats') h += '<div class="seg">' + CATS.map(function (c) { return '<button class="' + (o.cats.indexOf(c) >= 0 ? 'on' : '') + '" data-act="cat" data-c="' + c + '">' + LISTS[c].emoji + ' ' + esc(LISTS[c].name) + '</button>'; }).join('') + '</div>';
+      if (o.src === 'cats') h += '<p class="small mute">Choisis les thèmes : le site pioche au hasard dedans, trouve les morceaux sur Spotify et lance les extraits tout seul.</p><div class="seg">' + CATS.map(function (c) { return '<button class="' + (o.cats.indexOf(c) >= 0 ? 'on' : '') + '" data-act="cat" data-c="' + c + '">' + LISTS[c].emoji + ' ' + esc(LISTS[c].name) + '</button>'; }).join('') + '</div><button class="btn sm ghost" data-act="allcats">' + (o.cats.length === CATS.length ? 'Tout décocher sauf un' : '🎲 Tous les thèmes') + '</button>';
       else h += '<input type="text" id="pl" placeholder="Lien de la playlist (open.spotify.com/playlist/…)" value="' + esc(o.pl) + '"><p class="small mute">La réponse à trouver sera le titre du morceau. Les playlists créées par Spotify lui-même ne sont pas lisibles.</p>';
       h += '<span class="label">Questions</span>' + seg('n', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]) + '<span class="label">Durée de l\'extrait</span>' + seg('dur', [[10, '10 s'], [20, '20 s'], [30, '30 s']]) + '</div>';
       return h + '<button class="btn primary wide" data-act="start">Lancer le blind test</button><button class="btn sm ghost" data-act="zero">Remettre les scores à zéro</button>' + (tok ? '<button class="btn sm ghost" data-act="logout">Se déconnecter de Spotify</button>' : '<button class="btn sm ghost" data-act="sp">Connecter Spotify</button>');
@@ -328,6 +331,7 @@
     wipe: idbClear,
     fcat: function (d) { var a = S.opts.fcats, i = a.indexOf(d.c); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(d.c); },
     opt: function (d) { S.opts[d.k] = JSON.parse(d.v); },
+    allcats: function () { S.opts.cats = S.opts.cats.length === CATS.length ? [CATS[0]] : CATS.slice(); },
     cat: function (d) { var a = S.opts.cats, i = a.indexOf(d.c); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(d.c); },
     who: function (d) { var p = P(d.id); if (p.on && active().length <= 2) { toast('Il faut au moins 2 joueurs'); return; } p.on = !p.on; },
     addp: function () { var n = $('np').value.trim(); if (!n) return; S.players.push({ id: 'p' + Date.now(), name: n, on: true, score: 0 }); },
