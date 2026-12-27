@@ -4,7 +4,8 @@
   'use strict';
   var LISTS = window.BLINDTEST_LISTS, CATS = Object.keys(LISTS).filter(function (k) { return !LISTS[k].quote; });
   var SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
-  var REDIRECT = location.origin + location.pathname;
+  /* Adresse de retour toujours identique, quelle que soit la façon dont la page a été ouverte (avec ou sans index.html, avec ou sans / final). */
+  var REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
   var COLORS = ['#ff4d8d', '#2de2e6', '#ffd23f', '#9b6bff', '#5dfc8a', '#ff8a3d', '#6fa8ff', '#ff6bd6'];
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
