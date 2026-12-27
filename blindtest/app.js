@@ -14,6 +14,13 @@
 
   /* ---------- État ---------- */
   var S = ls.get('kbt-state', null) || {};
+  /* Même site que KHYTG Party : on reprend ses joueurs et on lui renvoie les points. */
+  var PKEY = 'khytg-party-v1', party = ls.get(PKEY, null);
+  if (party && party.players && party.players.length) S.players = party.players.map(function (p) { return { id: p.id, name: p.name, on: (party.out || []).indexOf(p.id) < 0, score: p.score || 0 }; });
+  function partyPoint(id) {
+    var st = ls.get(PKEY, null), p = st && st.players && st.players.find(function (x) { return x.id === id; }); if (!p) return;
+    p.score = (p.score || 0) + 1; st.byGame = st.byGame || {}; st.byGame.bt = st.byGame.bt || {}; st.byGame.bt[id] = (st.byGame.bt[id] || 0) + 1; ls.set(PKEY, st);
+  }
   if (!S.players) S.players = ['Klyde', 'Hugo', 'Yoni', 'Tom', 'Gab'].map(function (n, i) { return { id: 'p' + (i + 1), name: n, on: true, score: 0 }; });
   S.opts = Object.assign({ src: 'cats', cats: ['anime', 'series', 'cartoons'], n: 10, dur: 20, mode: 'teams', pl: '' }, S.opts || {});
   S.opts.cats = S.opts.cats.filter(function (c) { return CATS.indexOf(c) >= 0; }); if (!S.opts.cats.length) S.opts.cats = [CATS[0]];
@@ -217,7 +224,7 @@
   function reveal() { var c = S.cur; S.phase = 'reveal'; save(); render(); playAt(c.uri, c.pos, 0).catch(function () { }); }
   function validate() {
     var c = S.cur, f = c.found, act = active().map(function (p) { return p.id; });
-    f.forEach(function (id) { var p = P(id); if (p) { p.score++; S.pts[id] = (S.pts[id] || 0) + 1; } });
+    f.forEach(function (id) { var p = P(id); if (p) { p.score++; S.pts[id] = (S.pts[id] || 0) + 1; partyPoint(id); } });
     if (S.teams && f.length >= 2 && f.length < act.length) { S.teams = [f.slice(), act.filter(function (id) { return f.indexOf(id) < 0; })]; toast('🔀 Nouvelles équipes !'); }
     save(); nextQ();
   }

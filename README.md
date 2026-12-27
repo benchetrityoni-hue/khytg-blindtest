@@ -1,6 +1,6 @@
-# KHYTG Blind Test
+# KHYTG Party
 
-Site de blind test pour soirées : extraits lancés automatiquement, équipes mouvantes, scores.
+Jeux de soirée du groupe KHYTG : Khytg'olo, Undercover, Pictionary, et un blind test (dossier `blindtest/`) avec extraits lancés automatiquement, équipes mouvantes et scores communs.
 
 Deux sources de musique :
 
